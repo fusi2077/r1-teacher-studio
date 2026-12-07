@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import argparse
+import os
 import threading
 from pathlib import Path
 
 from r1_agent.catalog import ROOT
 from r1_studio.camera import open_camera
+from r1_studio.platform_bridge import PlatformClassroomBridge
 from r1_studio.server import serve
 from r1_studio.session import StudioSession
 
@@ -20,6 +22,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--student-port", type=int, default=8766, help="开启学生控制后，教室网里浏览器访问的端口")
+    parser.add_argument(
+        "--platform-url",
+        default=os.environ.get("EDU_PLATFORM_URL", ""),
+        help="可选：教学平台地址（如 https://ai-edu-platform.codemao.cn），开启教室真机授权单向轮询",
+    )
+    parser.add_argument(
+        "--platform-token",
+        default=os.environ.get("EDU_CLASSROOM_TOKEN", ""),
+        help="可选：教学平台教室真机通道的一次性令牌",
+    )
     parser.add_argument("--scene", default="")
     parser.add_argument(
         "--probe",
@@ -140,7 +152,20 @@ def main(argv: list[str] | None = None) -> int:
         threading.Thread(target=connect_robot, daemon=True).start()
     if preview:
         print("电脑预览窗：R1 laptop camera preview。浏览器 http://127.0.0.1:%s" % args.port, flush=True)
-    serve(session, args.host, args.port)
+    bridge = None
+    if args.platform_url.strip() and args.platform_token.strip():
+        bridge = PlatformClassroomBridge(
+            session,
+            platform_url=args.platform_url.strip(),
+            token=args.platform_token.strip(),
+        )
+        bridge.start()
+        print(f"已连接教学平台教室授权队列：{args.platform_url.strip()}", flush=True)
+    try:
+        serve(session, args.host, args.port)
+    finally:
+        if bridge is not None:
+            bridge.stop()
     return 0
 
 

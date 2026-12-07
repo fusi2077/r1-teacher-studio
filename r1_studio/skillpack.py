@@ -940,11 +940,28 @@ def compile_python(source: str, catalog: Catalog) -> list[dict]:
             "raise_hand": "raise_hand_right",
             "salute": "salute_right",
             "nod": "nod",
+            "shake_head": "shake_head",
+            "stretch": "stretch",
+            "toss": "cheer_both",
+            # 平台新增的迎宾、带路动作（与 BUILTIN_ACTIONS 对齐）
+            "wave_left": "wave_left",
+            "point_left": "point_left",
+            "point_right": "point_right",
+            "present_left": "present_left",
+            "present_right": "present_right",
+            "come_here": "come_here",
+            "open_arms": "open_arms",
+            "hands_forward": "hands_forward",
+            "clap": "clap",
+            "look_left": "look",
+            "look_right": "look_right",
+            "side_left": "move_left_slow",
+            "side_right": "move_right_slow",
         }
         if name not in mapping:
             raise SkillError(f"第 {index} 行：只支持 robot 的教学控制指令。")
         times = 1
-        if name in ("wave", "nod"):
+        if name in ("wave", "nod", "wave_left", "come_here", "clap"):
             times = int(round(_numeric(args, "times", 1)))
             times = max(1, min(5, times))
         atom = catalog.actions[mapping[name]]
